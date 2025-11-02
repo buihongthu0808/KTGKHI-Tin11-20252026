@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ứng dụng Kiểm tra Trực tuyến</title>
+    <!-- Tải Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Tải Font Lexend -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- MỚI: Cấu hình MathJax để nhận diện $...$ -->
+    <script>
+        MathJax = {
+          tex: {
+            inlineMath: [['$', '$'], ['\\(', '\\)']]
+          }
+        };
+    </script>
+    <!-- Tải Thư viện MathJax để hiển thị công thức Toán -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        /* Cấu hình Chủ đề 2: Oải Hương (Lavender) */
+        :root {
+            --font-main: 'Lexend', sans-serif;
+            
+            /* Màu sắc Chủ đề 2: Oải Hương (Đã cập nhật) */
+            --color-bg-main: #F9F7FD; /* Nền tím rất nhạt */
+            --color-bg-card: #FFFFFF;
+            --color-text-primary: #5A4A78; /* Tím than đậm */
+            --color-text-secondary: #7E6F9F; /* Tím nhạt hơn */
+            --color-accent: #805AD5; /* Tím lavender */
+            --color-accent-hover: #6B46C1; /* Tím đậm hơn */
+            --color-accent-disabled: #D6BCFA; /* Tím nhạt (disabled) */
+            
+            --color-option-border: #E9D8FD; /* Viền tím nhạt */
+            --color-option-hover: #F3EFFF; /* Nền tím rất nhạt khi hover */
+            --color-option-selected: #E9D8FD; /* Nền tím nhạt khi chọn */
+            --color-option-selected-border: #805AD5; /* Viền tím đậm khi chọn */
+            
+            /* Màu sắc cho Đúng/Sai (Giữ nguyên để rõ ràng) */
+            --color-correct: #E8F5E9;
+            --color-correct-border: #4CAF50;
+            --color-incorrect: #FFEBEE;
+            --color-incorrect-border: #F44336;
+            
+            /* Màu sắc cho Đúng/Sai Phần 2 (Đã cập nhật) */
+            --color-tf-selected: #E9D8FD; /* Tím nhạt khi chọn Đúng/Sai */
+            --color-tf-selected-border: #805AD5;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--color-bg-main);
+            color: var(--color-text-primary);
+        }
+
+        /* Vùng hiển thị an toàn 85% */
+        .safe-area {
+            width: 100%;
+            max-width: 800px; /* Giới hạn chiều rộng tối đa */
+            margin-left: auto;
+            margin-right: auto;
+            padding: 5vw; /* 10% lề 2 bên = 80%? -> padding 2.5rem ~ 85% */
+        }
+        
+        @media (min-width: 800px) {
+            .safe-area {
+                padding: 2.5rem; /* Lề cố định trên máy tính */
+            }
+        }
+        
+        /* Ghi đè màu sắc của Tailwind bằng CSS Variables */
+        .card {
+            background-color: var(--color-bg-card);
+            border-radius: 0.75rem; /* 12px */
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .btn-primary {
+            background-color: var(--color-accent);
+            color: white;
+            transition: background-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+            border-radius: 0.5rem; /* 8px */
+            font-weight: 600;
+            padding: 0.75rem 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+        }
+        .btn-primary:hover {
+            background-color: var(--color-accent-hover);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.07), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+        }
+        .btn-primary:disabled {
+            background-color: var(--color-accent-disabled);
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .btn-secondary {
+            background-color: var(--color-text-primary); /* Nút Sao chép */
+            color: var(--color-bg-main);
+            transition: background-color 0.2s ease-in-out, opacity 0.2s ease-in-out;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            padding: 0.625rem 1.25rem; /* 10px 20px */
+        }
+        .btn-secondary:hover {
+            opacity: 0.85;
+        }
+
+        /* Tùy chỉnh Select Dropdown */
+        .select-custom {
+            background-color: #FFF;
+            border: 1px solid var(--color-option-border);
+            border-radius: 0.5rem;
+            color: var(--color-text-primary);
+        }
+        .select-custom:focus {
+            outline: none;
+            border-color: var(--color-accent);
+            box-shadow: 0 0 0 2px var(--color-accent-disabled);
+        }
+
+        /* Tùy chỉnh các nút lựa chọn */
+        .option-btn {
+            border: 2px solid var(--color-option-border);
+            background-color: white;
+            border-radius: 0.5rem;
+            text-align: left;
+            padding: 0.75rem 1rem;
+            width: 100%;
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+            color: var(--color-text-primary);
+        }
+        .option-btn:hover {
+            background-color: var(--color-option-hover);
+            border-color: var(--color-option-selected-border);
+        }
+        .option-btn.selected {
+            background-color: var(--color-option-selected);
+            border-color: var(--color-option-selected-border);
+            font-weight: 600;
+            box-shadow: 0 4px 8px -2px rgba(0,0,0,0.05);
+        }
+
+        /* Tùy chỉnh nút Đúng/Sai */
+        .tf-btn {
+            border: 2px solid var(--color-option-border);
+            background-color: white;
+            border-radius: 0.5rem;
+            padding: 0.5rem 1rem;
+            font-weight: 500;
+            transition: all 0.2s ease-in-out;
+        }
+        .tf-btn:hover {
+            background-color: var(--color-option-hover);
+        }
+        .tf-btn.selected {
+            background-color: var(--color-tf-selected);
+            border-color: var(--color-tf-selected-border);
+            font-weight: 600;
+        }
+
+        /* Hiệu ứng Fade */
+        .fade-out {
+            opacity: 0;
+            transform: scale(0.95);
+            transition: opacity 0.15s ease-out, transform 0.15s ease-out;
+        }
+        .fade-in {
+            opacity: 1;
+            transform: scale(1);
+            transition: opacity 0.3s ease-in 0.15s, transform 0.3s ease-in 0.15s;
+        }
+        
+        /* Đảm bảo nội dung câu hỏi hiển thị xuống dòng */
+        .question-content p {
+            margin-bottom: 0.5rem; /* 8px */
+        }
+        
+        /* Modal Cảnh báo Chuyển Tab */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            opacity: 0;
+            transition: opacity 0.2s ease-in-out;
+            pointer-events: none;
+        }
+        .modal-overlay.visible {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .modal-content {
+            background-color: var(--color-bg-card);
+            border-radius: 0.75rem;
+            padding: 2rem;
+            width: 90%;
+            max-width: 450px;
+            text-align: center;
+            transform: scale(0.95);
+            transition: transform 0.2s ease-in-out;
+        }
+        .modal-overlay.visible .modal-content {
+            transform: scale(1);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen w-full flex items-center justify-center p-4">
+
+    <!-- Vùng an toàn 85% -->
+    <div class="safe-area">
+
+        <!-- MÀN HÌNH 1: ĐĂNG NHẬP -->
+        <div id="login-screen" class="card w-full p-6 md:p-10 space-y-6">
+            <div class="text-center space-y-2">
+                <!-- NỘI DUNG THAY ĐỔI TỪ FILE De.txt -->
+                <h1 class="text-xl md:text-2xl font-bold text-var-text-primary leading-tight">
+                    ĐỀ KIỂM TRA TIN HỌC GIỮA HỌC KỲ I
+                </h1>
+                <p class="text-md font-semibold text-var-text-secondary">
+                    MÔN: Tin học – LỚP: 11
+                </p>
+                <!-- KẾT THÚC NỘI DUNG THAY ĐỔI -->
+                <p class="text-md font-medium text-var-text-secondary">
+                    Thời gian làm bài: 45 phút
+                </p>
+            </div>
+            
+            <hr style="border-color: var(--color-option-border);">
+
+            <div class="space-y-4">
+                <p class="text-center text-var-text-primary">
+                    Vui lòng chọn đúng thông tin của em để bắt đầu.
+                </p>
+                
+                <!-- Chọn Lớp -->
+                <div>
+                    <label for="class-select" class="block text-sm font-semibold text-var-text-primary mb-2">1. Chọn lớp</label>
+                    <select id="class-select" class="select-custom w-full p-3">
+                        <option value="">-- Vui lòng chọn lớp --</option>
+                    </select>
+                </div>
+                
+                <!-- Chọn Tên -->
+                <div>
+                    <label for="name-select" class="block text-sm font-semibold text-var-text-primary mb-2">2. Chọn tên của em</label>
+                    <select id="name-select" class="select-custom w-full p-3" disabled>
+                        <option value="">-- Vui lòng chọn tên --</option>
+                    </select>
+                </div>
+                
+                <!-- Nút Bắt đầu -->
+                <button id="start-btn" class="btn-primary w-full" disabled>
+                    Bắt đầu làm bài
+                </button>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH 2: LÀM BÀI -->
+        <div id="quiz-screen" class="card w-full p-6 md:p-8 space-y-6 hidden">
+            <!-- Header: Câu hỏi & Đồng hồ -->
+            <div class="flex justify-between items-center">
+                <span id="question-counter" class="text-sm font-semibold px-3 py-1 bg-var-option-selected text-var-text-primary rounded-full">
+                    Câu 1/28
+                </span>
+                <span id="timer" class="text-lg font-bold px-4 py-1.5 bg-red-100 text-var-accent rounded-lg" style="color: var(--color-accent); background-color: #FFEBEB;">
+                    45:00
+                </span>
+            </div>
+            
+            <!-- Hướng dẫn (nếu có) -->
+            <div id="part-guide" class="p-4 bg-var-option-hover rounded-lg text-var-text-secondary text-sm" style="border-left: 4px solid var(--color-accent-disabled);">
+                <!-- Nội dung hướng dẫn sẽ được chèn vào đây -->
+            </div>
+
+            <!-- Nội dung câu hỏi -->
+            <div class="space-y-4">
+                <div id="question-text" class="text-lg font-medium leading-relaxed question-content">
+                    <!-- Nội dung câu hỏi sẽ được chèn vào đây -->
+                </div>
+                
+                <!-- Khu vực đáp án -->
+                <div id="options-container" class="space-y-3">
+                    <!-- Các phương án sẽ được chèn vào đây -->
+                </div>
+            </div>
+
+            <!-- Nút Tiếp theo / Nộp bài -->
+            <button id="next-btn" class="btn-primary w-full mt-4" disabled>
+                Tiếp theo
+            </button>
+        </div>
+
+        <!-- MÀN HÌNH 3: KẾT QUẢ -->
+        <div id="result-screen" class="card w-full p-6 md:p-10 space-y-6 text-center hidden">
+            <h2 class="text-3xl font-bold" style="color: #27AE60;">Hoàn thành!</h2>
+            <p id="result-user-name" class="text-lg text-var-text-secondary">
+                Đây là kết quả bài làm của bạn.
+            </p>
+
+            <!-- Thẻ điểm số -->
+            <div class="p-6 rounded-lg space-y-2" style="background-color: var(--color-bg-main);">
+                <p class="text-sm font-medium text-var-text-secondary">Điểm số của bạn</p>
+                <p id="final-score" class="text-5xl font-bold text-var-accent">
+                    0 / 10
+                </p>
+                <p id="final-time" class="text-sm text-var-text-secondary">
+                    Thời gian làm bài: 00:00
+                </p>
+            </div>
+
+            <!-- Hướng dẫn Sao chép -->
+            <p class="text-sm text-var-text-secondary pt-2">Nhấn nút để sao chép kết quả</p>
+
+            <!-- Nút Sao chép -->
+            <button id="copy-btn" class="btn-secondary mt-2">
+                Sao chép kết quả
+            </button>
+            <p id="copy-success-msg" class="text-sm text-green-600 h-4"></p>
+            
+            <!-- Fallback cho copy -->
+            <div id="copy-fallback-wrapper" class="w-full space-y-2 hidden">
+                <p class="text-sm text-var-text-secondary">Để sao chép, vui lòng nhấn Ctrl+C hoặc sao chép thủ công:</p>
+                <input id="copy-fallback-input" type="text" readonly class="select-custom w-full p-2 text-center">
+            </div>
+
+            <!-- Nút Kết thúc -->
+            <button id="finish-btn" class="btn-primary w-full max-w-xs mx-auto mt-4">
+                Kết thúc
+            </button>
+        </div>
+    </div>
+
+    <!-- MỚI: MODAL CẢNH BÁO CHUYỂN TAB -->
+    <div id="warning-modal" class="modal-overlay">
+        <div class="modal-content space-y-4">
+            <svg class="w-16 h-16 text-yellow-500 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            <h2 id="warning-title" class="text-2xl font-bold text-var-accent">Cảnh báo!</h2>
+            <p id="warning-text" class="text-md text-var-text-secondary">
+                Bạn vừa rời khỏi màn hình làm bài. Đây là vi phạm lần thứ 1/5.
+            </p>
+            <p id="warning-subtext" class="text-sm text-red-600 font-semibold">Nếu vi phạm 5 lần, bài thi của bạn sẽ tự động bị nộp!</p>
+            <button id="warning-ok-btn" class="btn-primary w-full max-w-xs mx-auto">
+                Tôi đã hiểu
+            </button>
+        </div>
+    </div>
+    <!-- KẾT THÚC MODAL -->
+
+
+    <script>
+        // --- CẤU HÌNH VÀ DỮ LIỆU ---
+
+        // URL Google Sheet (Thầy cô đã cung cấp)
+        const GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbyQWI_Ppxdapv5w1kSsmAwyZDQTdocDMzz0GlIqgrf_s9MJxf1VjIzO9idQWrRFLYQn/exec';
+
+        const QUIZ_TIME_SECONDS = 45 * 60; // 45 phút
+        const TOTAL_QUESTIONS = 28;
+        const MCQ_PART_COUNT = 24;
+        const TF_PART_COUNT = 4;
+        const MAX_VIOLATIONS = 5; // Số lần cảnh báo tối đa
+
+        // Dữ liệu học sinh (Trích xuất từ Danhsach.pdf - ĐÃ CẬP NHẬT)
+        const studentData = {
+            "11A1": [
+                "Đặng Xuân Anh", "Lê Đức Anh", "Phạm Thế Anh", "Trần Vũ Hoàng Anh", "Phạm Trịnh Bảo Chi",
+                "Trần Tiến Công", "Phạm Thị Phương Diệp", "Đinh Hồng Duyên", "Phạm Nam Tân Đại", "Đỗ Phạm Anh Đức",
+                "Lê Việt Đức", "Pham Thu Hà", "Nguyễn Thị Thanh Hiền", "Nguyễn Huy Hoàng", "Trần Minh Hoàng",
+                "Vũ Huy Hoàng", "Ngô Quang Huy", "Lê Thị Thu Huyền", "Đoàn Thị Thúy Hường", "Nguyễn Ngọc Khánh",
+                "Trần Đăng Khoa", "Nguyễn Phương Linh", "Phạm Phương Linh", "Nguyễn Bảo Long", "Trân Quang Minh",
+                "Trịnh Nguyễn Thái Minh", "Vũ Hoài Nam", "Phạm Thanh Ngọc", "Nguyễn Phương Nhi", "Trần Yến Nhi",
+                "Phạm Hồng Nhung", "Bùi Thị Tâm Như", "Trần Đức Phúc", "Trần Duy Quang", "Nguyễn Minh Quân",
+                "Khiếu Như Quỳnh", "Đinh Thái Sơn", "Nguyễn Xuân Thanh", "Đinh Văn Tiến", "Phạm Đình Tiến",
+                "Trần Quỳnh Trang", "Nguyễn Tuấn Tú"
+            ]
+        };
+
+        // Dữ liệu Đề thi (Trích xuất từ De.txt - ĐÃ CẬP NHẬT)
+        const quizData = {
+            "part1_mcq": [
+                {
+                    "question": "Phương án nào sau đây điền đúng từ còn thiếu vào chỗ trống: <br>\"Các <b>cổng logic</b> là thành phần cơ bản thực hiện mọi tính toán trong máy tính.\"",
+                    "options": ["bóng bán dẫn.", "mạch điện.", "cổng logic.", "công tắc."],
+                    "answer": "cổng logic."
+                },
+                {
+                    "question": "Phương án nào dưới đây ghép nối đúng tên cổng logic với mô tả hoạt động tương ứng của nó:<br><br><div class='overflow-x-auto'><table class='w-full text-left border border-collapse' style='border-color: var(--color-option-border);'><thead><tr style='background-color: var(--color-option-hover);'>_xx_th class='border p-2 font-semibold'>Tên Cổng Logic</th>_xx_th class='border p-2 font-semibold'>Mô tả hoạt động</th>_xx_</tr></thead><tbody>_xx_tr class='border'>_xx_td class='border p-2'>1. Cổng AND</td>_xx_td class='border p-2'>a) Đầu ra đảo ngược giá trị của đầu vào.</td>_xx_</tr>_xx_tr class='border'>_xx_td class='border p-2'>2. Cổng OR</td>_xx_td class='border p-2'>b) Đầu ra là 1 khi và chỉ khi cả hai đầu vào là 1.</td>_xx_</tr>_xx_tr class='border'>_xx_td class='border p-2'>3. Cổng NOT</td>_xx_td class='border p-2'>c) Đầu ra là 1 khi có ít nhất một trong hai đầu vào là 1.</td>_xx_</tr></tbody></table></div>".replace(/_xx_/g, "<"),
+                    "options": ["1-b, 2-c, 3-a.", "1-a, 2-b, 3-c.", "1-b, 2-a, 3-c.", "1-c, 2-b, 3-a."],
+                    "answer": "1-c, 2-b, 3-a."
+                },
+                {
+                    "question": "Phương án nào sau đây điền đúng từ còn thiếu vào chỗ trống: <br>\"Tốc độ của CPU, còn gọi là tốc độ xung nhịp, được đo bằng GigaHertz (GHz). CPU có tốc độ xung nhịp càng <b>cao</b> thì xử lí càng nhanh.\"",
+                    "options": ["cao.", "thấp.", "ổn định.", "nhỏ."],
+                    "answer": "cao."
+                },
+                {
+                    "question": "Trong cấu hình của thiết bị số, CPU cần truy cập nhanh dữ liệu và lệnh khi xử lí từ một \"bộ nhớ làm việc\". Dữ liệu và lệnh trong bộ nhớ này sẽ bị mất khi tắt máy. Phương án nào sau đây nêu đúng tên thông số kĩ thuật của bộ nhớ làm việc đó?",
+                    "options": ["Tốc độ CPU (GHz).", "Dung lượng RAM (GB).", "Dung lượng lưu trữ (TB).", "Kích thước màn hình (inch)."],
+                    "answer": "Dung lượng RAM (GB)."
+                },
+                {
+                    "question": "Khi xem xét thông số kĩ thuật của máy tính, cả RAM (bộ nhớ truy cập ngẫu nhiên) và Ổ cứng (dung lượng lưu trữ) đều liên quan đến việc chứa dữ liệu. Phương án nào sau đây giải thích đúng sự khác biệt cơ bản nhất về chức năng lưu trữ của hai thành phần này?",
+                    "options": [
+                        "RAM dùng để xử lí, ổ cứng dùng để hiển thị hình ảnh.",
+                        "RAM đo bằng GB, ổ cứng đo bằng GHz.",
+                        "RAM lưu trữ dữ liệu tạm thời khi máy hoạt động, ổ cứng lưu trữ dữ liệu lâu dài kể cả khi tắt máy.",
+                        "RAM quyết định tốc độ mạng, ổ cứng quyết định tốc độ xử lí của CPU."
+                    ],
+                    "answer": "RAM lưu trữ dữ liệu tạm thời khi máy hoạt động, ổ cứng lưu trữ dữ liệu lâu dài kể cả khi tắt máy."
+                },
+                {
+                    "question": "Một học sinh cần mua máy tính chủ yếu để lập trình, chạy các phần mềm mô phỏng (cần xử lí nhanh) và mở nhiều ứng dụng/tab trình duyệt cùng lúc. Khi so sánh các cấu hình, phương án nào sau đây xác định đúng các yếu tố học sinh này nên ưu tiên nhất?",
+                    "options": [
+                        "Kích thước màn hình lớn (ví dụ: 17 inch) và camera độ phân giải cao.",
+                        "Dung lượng lưu trữ rất lớn (ví dụ: 2TB) và nhiều cổng kết nối.",
+                        "Tốc độ CPU cao (ví dụ: trên 3.0 GHz) và dung lượng RAM lớn (ví dụ: 16 GB).",
+                        "Pin có dung lượng lớn và máy có trọng lượng nhẹ."
+                    ],
+                    "answer": "Tốc độ CPU cao (ví dụ: trên 3.0 GHz) và dung lượng RAM lớn (ví dụ: 16 GB)."
+                },
+                {
+                    "question": "Phương án nào dưới đây ghép nối đúng chức năng cơ bản của hệ điều hành (Cột 1) với mô tả tương ứng (Cột 2):<br><br><div class='overflow-x-auto'><table class='w-full text-left border border-collapse' style='border-color: var(--color-option-border);'><thead><tr style='background-color: var(--color-option-hover);'>_xx_th class='border p-2 font-semibold'>Chức năng</th>_xx_th class='border p-2 font-semibold'>Mô tả</th>_xx_</tr></thead><tbody>_xx_tr class='border'>_xx_td class='border p-2'>1. Quản lí tệp</td>_xx_td class='border p-2'>a) Tự nhận biết thiết bị ngoại vi mới được kết nối.</td>_xx_</tr>_xx_tr class='border'>_xx_td class='border p-2'>2. Quản lí tiến trình</td>_xx_td class='border p-2'>b) Tạo, tổ chức, lưu trữ và bảo vệ các tệp trên bộ nhớ ngoài.</td>_xx_</tr>_xx_tr class='border'>_xx_td class='border p-2'>3. Quản lí, khai thác thiết bị</td>_xx_td class='border p-2'>c) Tạo ra các tiến trình, điều khiển giao tiếp giữa các tiến trình.</td>_xx_</tr></tbody></table></div>".replace(/_xx_/g, "<"),
+                    "options": ["1-a, 2-b, 3-c", "1-b, 2-c, 3-a", "1-c, 2-a, 3-b", "1-b, 2-a, 3-c"],
+                    "answer": "1-b, 2-c, 3-a"
+                },
+                {
+                    "question": "Hệ điều hành Windows cung cấp nhiều tiện ích giúp tối ưu hệ thống. Một trong số đó là tiện ích giúp dọn dẹp ổ đĩa bằng cách xoá các tệp tin không cần thiết như tệp tạm, các tệp trong thùng rác... Phương án nào sau đây là tên của tiện ích đó?",
+                    "options": ["Disk Cleanup", "Optimize Drives", "Task Manager", "File Explorer"],
+                    "answer": "Disk Cleanup"
+                },
+                {
+                    "question": "Phần mềm máy tính được chia thành hai loại chính: phần mềm hệ thống và phần mềm ứng dụng. Phương án nào dưới đây chỉ chứa các phần mềm ứng dụng?",
+                    "options": [
+                        "Trình duyệt web, trình điều khiển thiết bị, phần mềm soạn thảo văn bản.",
+                        "Phần mềm soạn thảo văn bản, hệ điều hành, phần mềm xử lí hình ảnh.",
+                        "Trình duyệt web, phần mềm xử lí hình ảnh, phần mềm soạn thảo văn bản.",
+                        "Hệ điều hành, trình điều khiển thiết bị, phần mềm soạn thảo văn bản."
+                    ],
+                    "answer": "Trình duyệt web, phần mềm xử lí hình ảnh, phần mềm soạn thảo văn bản."
+                },
+                {
+                    "question": "Lịch sử phát triển hệ điều hành cho thấy một sự thay đổi lớn từ giao diện dòng lệnh (Command Line Interface - CLI) sang giao diện đồ hoạ người dùng (Graphical User Interface - GUI). Sự ra đời của hệ điều hành nào sau đây đánh dấu cho bước chuyển giao quan trọng này?",
+                    "options": ["GM-NAA I/O", "MS-DOS", "CP/M", "Windows 1.0"],
+                    "answer": "Windows 1.0"
+                },
+                {
+                    "question": "Lịch sử phát triển hệ điều hành chứng kiến sự thay đổi từ GM-NAA I/O (1956) chỉ chạy từng chương trình đơn lẻ, đến MS-DOS (đầu 1980s) quản lí máy tính cá nhân, và sau đó là Windows 1.0 (1985) với giao diện đồ hoạ. Sự phát triển này cho thấy xu hướng chính nào sau đây?",
+                    "options": [
+                        "Hệ điều hành ngày càng chiếm nhiều dung lượng bộ nhớ hơn.",
+                        "Hệ điều hành ngày càng trở nên đơn giản hơn về chức năng.",
+                        "Hệ điều hành ngày càng thân thiện hơn với người dùng phổ thông.",
+                        "Hệ điều hành ngày càng tập trung vào các máy tính lớn (mainframe)."
+                    ],
+                    "answer": "Hệ điều hành ngày càng thân thiện hơn với người dùng phổ thông."
+                },
+                {
+                    "question": "Phương án nào sau đây <b>không phải</b> là đặc điểm của dịch vụ lưu trữ trực tuyến?",
+                    "options": [
+                        "Cho phép người dùng lưu trữ và chia sẻ tệp tin thông qua kết nối Internet.",
+                        "Cần có kết nối Internet để truy cập và sử dụng dữ liệu.",
+                        "Không thể chia sẻ dữ liệu với người khác.",
+                        "Có thể sử dụng miễn phí với dung lượng giới hạn."
+                    ],
+                    "answer": "Không thể chia sẻ dữ liệu với người khác."
+                },
+                {
+                    "question": "Phương án nào sau đây nêu đúng khái niệm lưu trữ trực tuyến?",
+                    "options": [
+                        "Lưu trữ dữ liệu bằng thiết bị vật lí như ổ cứng, USB",
+                        "Lưu trữ và chia sẻ dữ liệu thông qua Internet với sự hỗ trợ của các dịch vụ trực tuyến",
+                        "Lưu thông tin vào thư mục trên màn hình máy tính",
+                        "Ghi chép dữ liệu ra giấy để lưu lại"
+                    ],
+                    "answer": "Lưu trữ và chia sẻ dữ liệu thông qua Internet với sự hỗ trợ của các dịch vụ trực tuyến"
+                },
+                {
+                    "question": "Phương án nào sau đây nêu đúng khái niệm lưu trữ vật lí?",
+                    "options": [
+                        "Lưu trữ dữ liệu bằng các dịch vụ lưu trữ trên Internet",
+                        "Lưu trữ và chia sẻ dữ liệu thông qua các ứng dụng đám mây",
+                        "Lưu dữ liệu vào ổ cứng, USB hoặc thẻ nhớ mà không cần Internet",
+                        "Tạo tệp mới trên Google Drive để sao lưu dữ liệu"
+                    ],
+                    "answer": "Lưu dữ liệu vào ổ cứng, USB hoặc thẻ nhớ mà không cần Internet"
+                },
+                {
+                    "question": "Phương án nào sau đây <b>không phải</b> là một dịch vụ lưu trữ tệp trực tuyến?",
+                    "options": ["Google Drive", "Dropbox", "Microsoft OneDrive", "WinRAR"],
+                    "answer": "WinRAR"
+                },
+                {
+                    "question": "Phương án nào sau đây điền từ đúng vào chỗ trống: <br>\"Việc sử dụng lưu trữ trực tuyến giúp <b>dễ dàng chia sẻ dữ liệu với nhiều người mà không cần Internet</b> khi người dùng cần sao lưu và chia sẻ tệp tin.\"",
+                    "options": [
+                        "tránh mất mát dữ liệu do sự cố với thiết bị lưu trữ vật lí",
+                        "giảm thiểu chi phí lưu trữ và sao lưu tệp tin",
+                        "dễ dàng chia sẻ dữ liệu với nhiều người mà không cần Internet",
+                        "hạn chế nguy cơ bị mất dữ liệu do phần mềm bị lỗi"
+                    ],
+                    "answer": "dễ dàng chia sẻ dữ liệu với nhiều người mà không cần Internet"
+                },
+                {
+                    "question": "Phương án nào sau đây <b>không phải</b> là một lưu ý khi sử dụng lưu trữ trực tuyến?",
+                    "options": [
+                        "Cần đảm bảo có kết nối Internet ổn định để truy cập và chia sẻ dữ liệu",
+                        "Lưu trữ trực tuyến giúp dễ dàng sao lưu dữ liệu từ nhiều thiết bị khác nhau",
+                        "Dữ liệu trên lưu trữ trực tuyến luôn an toàn tuyệt đối và không cần sao lưu",
+                        "Nên chọn dịch vụ lưu trữ trực tuyến uy tín và bảo mật cao để bảo vệ dữ liệu"
+                    ],
+                    "answer": "Dữ liệu trên lưu trữ trực tuyến luôn an toàn tuyệt đối và không cần sao lưu"
+                },
+                {
+                    "question": "Bạn có một tài liệu quan trọng đã lưu trữ trên Google Drive. Bạn cần chia sẻ tài liệu này cho nhóm học tập và muốn đảm bảo rằng mọi thành viên đều có thể chỉnh sửa tài liệu này trực tiếp trên Google Drive. Phương án nào dưới đây mô tả chi tiết các bước cần thực hiện để chia sẻ tài liệu này và phân quyền cho các thành viên trong nhóm?",
+                    "options": [
+                        "Mở Google Drive $\\to$ Chọn tệp $\\to$ Nhấn “Chia sẻ” $\\to$ Nhập email của các thành viên $\\to$ Chọn quyền “Chỉnh sửa” $\\to$ Gửi",
+                        "Mở Google Drive $\\to$ Tải tài liệu lên $\\to$ Nhấp vào “Chia sẻ” $\\to$ Tạo link chia sẻ và gửi qua email cho nhóm",
+                        "Mở tài liệu trong Google Drive $\\to$ Nhấn “Tải xuống” và gửi qua email cho các thành viên",
+                        "Mở Google Drive $\\to$ Chọn “Tạo thư mục” $\\to$ Tải tài liệu lên $\\to$ Chia sẻ thư mục và thiết lập quyền “Xem” cho các thành viên"
+                    ],
+                    "answer": "Mở Google Drive $\\to$ Chọn tệp $\\to$ Nhấn “Chia sẻ” $\\to$ Nhập email của các thành viên $\\to$ Chọn quyền “Chỉnh sửa” $\\to$ Gửi"
+                },
+                {
+                    "question": "Một nhóm nghiên cứu đang làm một dự án và cần lưu trữ một lượng lớn dữ liệu bao gồm tài liệu, ảnh, và video. Họ quyết định sử dụng Google Drive. Để tiết kiệm dung lượng lưu trữ và dễ dàng chia sẻ, nhóm cần chia nhỏ dữ liệu và chọn các loại tệp cần thiết. Phương án nào dưới đây là cách lưu trữ các tệp khoa học trên Google Drive?",
+                    "options": [
+                        "Lưu tất cả dữ liệu vào một thư mục trên Google Drive mà không cần phân loại.",
+                        "Tải dữ liệu lên Google Drive và chia sẻ liên kết với tất cả các thành viên trong nhóm mà không cần phân loại.",
+                        "Tải dữ liệu lên Google Drive, phân loại theo loại tệp (tài liệu, ảnh, video) vào các thư mục cụ thể và chia sẻ từng thư mục với các thành viên cụ thể trong nhóm.",
+                        "Chỉ lưu trữ các tệp ảnh và video trên Google Photos và tài liệu trên Google Docs."
+                    ],
+                    "answer": "Tải dữ liệu lên Google Drive, phân loại theo loại tệp (tài liệu, ảnh, video) vào các thư mục cụ thể và chia sẻ từng thư mục với các thành viên cụ thể trong nhóm."
+                },
+                {
+                    "question": "Phát biểu nào sau đây chỉ ra đúng lưu ý khi sử dụng tìm kiếm bằng giọng nói trên Google?",
+                    "options": [
+                        "Nên nói nhanh để Google nhận diện chính xác hơn.",
+                        "Không cần quan tâm đến ngôn ngữ cài đặt của thiết bị.",
+                        "Nên thực hiện tìm kiếm ở nơi yên tĩnh để micro nhận âm tốt.",
+                        "Cần gõ lại nội dung sau khi nói để xác nhận kết quả."
+                    ],
+                    "answer": "Nên thực hiện tìm kiếm ở nơi yên tĩnh để micro nhận âm tốt."
+                },
+                {
+                    "question": "Phương án nào sau đây <b>không phải</b> là một cách phòng tránh lừa đảo trên không gian số?",
+                    "options": [
+                        "Cung cấp thông tin cá nhân cho tất cả các trang web yêu cầu.",
+                        "Sử dụng phần mềm diệt virus đáng tin cậy.",
+                        "Kiểm tra URL của trang web để đảm bảo là trang web chính thức.",
+                        "Không nhấp vào liên kết trong email hoặc tin nhắn lạ."
+                    ],
+                    "answer": "Cung cấp thông tin cá nhân cho tất cả các trang web yêu cầu."
+                },
+                {
+                    "question": "Trong trường hợp nào sau đây, bạn nên báo cáo và chặn một tài khoản mạng xã hội?",
+                    "options": [
+                        "Khi tài khoản đó có hành vi gửi các liên kết đáng ngờ hoặc yêu cầu cung cấp thông tin cá nhân.",
+                        "Khi tài khoản đó chỉ đăng tải các bài viết không liên quan đến bạn.",
+                        "Khi tài khoản đó không phản hồi các tin nhắn của bạn.",
+                        "Khi tài khoản đó chia sẻ bài viết của bạn mà không xin phép."
+                    ],
+                    "answer": "Khi tài khoản đó có hành vi gửi các liên kết đáng ngờ hoặc yêu cầu cung cấp thông tin cá nhân."
+                },
+                {
+                    "question": "Nguyên tắc nào sau đây được khuyến cáo khi nhận được thông báo tin tốt (như trúng thưởng, chương trình giảm giá siêu ưu đãi,...), sau đó yêu cầu chuyển tiền hoặc cung cấp thông tin cá nhân?",
+                    "options": [
+                        "Kiểm tra ngay thông tin về giải thưởng hoặc chương trình khuyến mãi liên quan trên Internet hoặc các nguồn uy tín.",
+                        "Chuyển tiền ngay khi nhận được yêu cầu từ người lạ.",
+                        "Đăng nhập vào tất cả các liên kết trong tin nhắn để nhận giải thưởng.",
+                        "Không cần kiểm tra thêm thông tin khi nhận được thông báo có giải thưởng lớn."
+                    ],
+                    "answer": "Kiểm tra ngay thông tin về giải thưởng hoặc chương trình khuyến mãi liên quan trên Internet hoặc các nguồn uy tín."
+                },
+                {
+                    "question": "Nếu nhận được tin nhắn từ người bạn lâu ngày không liên lạc, yêu cầu mượn một số tiền gấp, bạn sẽ làm gì?",
+                    "options": [
+                        "Tin tưởng ngay và chuyển tiền vì bạn tin người đó.",
+                        "Liên hệ lại với bạn để xác nhận thông tin trước khi làm bất kỳ điều gì.",
+                        "Đọc tin nhắn và không phản hồi gì.",
+                        "Gửi tiền ngay mà không cần xác nhận vì người bạn đó đã quen."
+                    ],
+                    "answer": "Liên hệ lại với bạn để xác nhận thông tin trước khi làm bất kỳ điều gì."
+                }
+            ],
+            "part2_tf": [
+                {
+                    "question": "Trong một buổi học về giao tiếp an toàn và văn minh trên mạng, thầy giáo có chia sẻ với học sinh rằng lừa đảo qua mạng là một trong những mối nguy hiểm tiềm tàng. Một trong các hình thức lừa đảo trực tuyến mạo danh các ngân hàng yêu cầu cung cấp thông tin tài khoản ngân hàng. Các bạn học sinh trong lớp đã thảo luận và đưa ra một số ý kiến như sau:",
+                    "options": [
+                        { "text": "Lừa đảo qua mạng không phải lúc nào cũng liên quan đến giao dịch tài chính trực tuyến.", "answer": "Đ" },
+                        { "text": "Việc giả mạo các tổ chức uy tín, đặc biệt là các ngân hàng, trong lừa đảo qua mạng là một hình thức phổ biến.", "answer": "Đ" },
+                        { "text": "Lừa đảo qua mạng chỉ xảy ra khi bạn cung cấp thông tin cá nhân qua email.", "answer": "S" },
+                        { "text": "Đối tượng lừa đảo gửi tin nhắn văn bản hoặc email đến cho khách hàng thông báo lỗi hệ thống ngân hàng, cần nháy chuột vào đường link giả mạo để cập nhật tài khoản.", "answer": "Đ" }
+                    ]
+                },
+                {
+                    "question": "Một ngày, An nhận được tin nhắn từ một tài khoản Facebook lạ, thông báo rằng cô ấy có cơ hội tham gia một khóa học \"Kiếm tiền từ tiếp thị liên kết trên TikTok\" với mức giá ưu đãi đặc biệt. Tin nhắn yêu cầu An chuyển khoản trước 50% tiền học phí để nhận thông tin khóa học và truy cập vào các bài giảng. Sau khi An chia sẻ tình huống này với bạn bè, họ đã đưa ra các nhận xét sau:",
+                    "options": [
+                        { "text": "Một trong những dấu hiệu của lừa đảo là yêu cầu thanh toán trước để tham gia khóa học mà không có thông tin rõ ràng về nội dung khóa học.", "answer": "Đ" },
+                        { "text": "Lừa đảo qua tin nhắn thường lợi dụng lòng tham hoặc sự tò mò của người dùng để yêu cầu họ chuyển tiền nhanh chóng mà không cần xác minh.", "answer": "Đ" },
+                        { "text": "Việc yêu cầu thanh toán khóa học TikTok qua tin nhắn mà không có website chính thức hoặc chứng nhận từ tổ chức uy tín là dấu hiệu lừa đảo.", "answer": "Đ" },
+                        { "text": "An có thể yên tâm chuyển tiền ngay lập tức vì đây là một cơ hội tuyệt vời để tham gia khóa học TikTok và có thêm thu nhập từ việc làm tiếp thị liên kết cho nền tảng này.", "answer": "S" }
+                    ]
+                },
+                {
+                    "question": "Trong giờ học Tin học, cô giáo giới thiệu cho học sinh về dịch vụ lưu trữ trực tuyến để lưu trữ và chia sẻ tài liệu học tập. Sau buổi học, một số học sinh tìm hiểu thêm về dịch vụ này và đưa ra một số nhận xét như sau:",
+                    "options": [
+                        { "text": "Lưu trữ trực tuyến chỉ có thể thực hiện qua các ổ cứng vật lý và không thể sử dụng qua Internet.", "answer": "S" },
+                        { "text": "Fshare là dịch vụ lưu trữ trực tuyến của Việt Nam.", "answer": "Đ" },
+                        { "text": "Dịch vụ lưu trữ trực tuyến giúp người dùng lưu trữ và truy cập dữ liệu từ mọi nơi chỉ cần có kết nối Internet.", "answer": "Đ" },
+                        { "text": "Người sử dụng dịch vụ lưu trữ trực tuyến không được hỗ trợ sao lưu và bảo vệ dữ liệu khỏi các sự cố như thiên tai hay trộm cắp.", "answer": "S" }
+                    ]
+                },
+                {
+                    "question": "Trong giờ thực hành trên phòng máy tính, Minh khởi động máy tính của mình, chờ một lúc để máy tính khởi động, sau đó mở phần mềm Microsoft Word để soạn thảo văn bản. Minh thấy các thao tác trên máy tính bây giờ rất đơn giản, những người chưa có điều kiện thực hành với máy tính nhiều như Minh cũng có thể làm được. Bạn Hoa ngồi bên cạnh nói rằng đó là nhờ hệ điều hành. Minh tìm hiểu về hệ điều hành và đưa ra một số nhận xét như sau:",
+                    "options": [
+                        { "text": "Hệ điều hành là một phần mềm hệ thống quan trọng của máy tính.", "answer": "Đ" },
+                        { "text": "Khi bật máy tính, cần chờ một lúc để hệ điều hành được nạp từ ổ cứng vào bộ nhớ RAM để bắt đầu quá trình điều khiển máy tính.", "answer": "Đ" },
+                        { "text": "Hệ điều hành chỉ quản lý phần mềm, không can thiệp vào phần cứng của máy tính.", "answer": "S" },
+                        { "text": "Khi làm việc với phần mềm ứng dụng như Microsoft Word, hệ điều hành sẽ quản lý các tài nguyên phần cứng như bộ nhớ, CPU và các thiết bị ngoại vi để phần mềm hoạt động hiệu quả.", "answer": "Đ" }
+                    ]
+                }
+            ]
+        };
+
+        // --- BIẾN TRẠNG THÁI TOÀN CỤC ---
+        let currentQuestionIndex = 0;
+        let finalQuizQuestions = []; // Mảng chứa các câu hỏi đã xáo trộn
+        let userAnswers = []; // Mảng lưu câu trả lời của học sinh
+        let score = 0;
+        let timerInterval;
+        let timeLeft = QUIZ_TIME_SECONDS;
+        let startTime;
+        let selectedStudentName = "";
+        let selectedClassName = "";
+        let isSubmitted = false; // Ngăn nộp bài nhiều lần
+        let violationCount = 0; // Đếm số lần vi phạm
+        let isQuizActive = false; // Cờ kiểm soát quiz
+        let isWarningModalOpen = false; // Sửa lỗi: Cờ kiểm soát modal
+        
+        // --- LƯU TRỮ CỤC BỘ ---
+        const storageKey = 'completedStudents_tin11_gki_2025'; // Thay đổi key cho lớp 11
+
+        // Lấy danh sách đã hoàn thành từ localStorage
+        function getCompletedStudents() {
+            const data = localStorage.getItem(storageKey);
+            return data ? JSON.parse(data) : {};
+        }
+
+        // Lưu học sinh đã hoàn thành vào localStorage
+        function markStudentAsCompleted(className, studentName) {
+            const completed = getCompletedStudents();
+            if (!completed[className]) {
+                completed[className] = [];
+            }
+            if (!completed[className].includes(studentName)) {
+                completed[className].push(studentName);
+            }
+            localStorage.setItem(storageKey, JSON.stringify(completed));
+        }
+
+        // --- DOM ELEMENTS ---
+        const loginScreen = document.getElementById('login-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const classSelect = document.getElementById('class-select');
+        const nameSelect = document.getElementById('name-select');
+        const startBtn = document.getElementById('start-btn');
+        
+        const questionCounter = document.getElementById('question-counter');
+        const timerDisplay = document.getElementById('timer');
+        const partGuide = document.getElementById('part-guide');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const nextBtn = document.getElementById('next-btn');
+        
+        const resultUserName = document.getElementById('result-user-name');
+        const finalScoreDisplay = document.getElementById('final-score');
+        const finalTimeDisplay = document.getElementById('final-time');
+        const copyBtn = document.getElementById('copy-btn');
+        const copySuccessMsg = document.getElementById('copy-success-msg');
+        const copyFallbackWrapper = document.getElementById('copy-fallback-wrapper');
+        const copyFallbackInput = document.getElementById('copy-fallback-input');
+        const finishBtn = document.getElementById('finish-btn');
+        
+        // DOM Elements cho Modal Cảnh báo
+        const warningModal = document.getElementById('warning-modal');
+        const warningTitle = document.getElementById('warning-title');
+        const warningText = document.getElementById('warning-text');
+        const warningSubtext = document.getElementById('warning-subtext');
+        const warningOkBtn = document.getElementById('warning-ok-btn');
+
+        // --- LOGIC KHỞI TẠO (ĐĂNG NHẬP) ---
+        
+        // 1. Tải danh sách lớp vào dropdown
+        function populateClasses() {
+            const classes = Object.keys(studentData);
+            classes.forEach(className => {
+                const option = document.createElement('option');
+                option.value = className;
+                option.textContent = className;
+                classSelect.appendChild(option);
+            });
+        }
+
+        // 2. Tải danh sách học sinh dựa theo lớp
+        function populateNames(className) {
+            // Xóa các tên cũ
+            nameSelect.innerHTML = '<option value="">-- Vui lòng chọn tên --</option>';
+            nameSelect.disabled = true;
+            
+            if (className && studentData[className]) {
+                const completed = getCompletedStudents();
+                const completedInThisClass = completed[className] || [];
+                
+                const students = studentData[className];
+                students.forEach(studentName => {
+                    // Chỉ thêm học sinh CHƯA hoàn thành bài
+                    if (!completedInThisClass.includes(studentName)) {
+                        const option = document.createElement('option');
+                        option.value = studentName;
+                        option.textContent = studentName;
+                        nameSelect.appendChild(option);
+                    }
+                });
+                nameSelect.disabled = false;
+            }
+            checkLoginState(); // Kiểm tra lại nút bắt đầu
+        }
+
+        // 3. Kiểm tra để kích hoạt nút "Bắt đầu"
+        function checkLoginState() {
+            selectedClassName = classSelect.value;
+            selectedStudentName = nameSelect.value;
+            
+            if (selectedClassName && selectedStudentName) {
+                startBtn.disabled = false;
+            } else {
+                startBtn.disabled = true;
+            }
+        }
+
+        // --- LOGIC BÀI KIỂM TRA ---
+
+        // 1. Bắt đầu bài kiểm tra
+        function startQuiz() {
+            // Lưu lại tên và lớp
+            selectedClassName = classSelect.value;
+            selectedStudentName = nameSelect.value;
+
+            // Đánh dấu học sinh đã làm bài (ngay khi bắt đầu)
+            markStudentAsCompleted(selectedClassName, selectedStudentName);
+
+            // Chuẩn bị câu hỏi
+            finalQuizQuestions = prepareQuestions();
+            userAnswers = new Array(TOTAL_QUESTIONS).fill(null);
+            currentQuestionIndex = 0;
+            score = 0;
+            isSubmitted = false;
+            violationCount = 0; // Reset số lần vi phạm
+            isQuizActive = true; // Kích hoạt bài thi
+            isWarningModalOpen = false;
+            
+            // Chuyển màn hình
+            loginScreen.classList.add('fade-out');
+            setTimeout(() => {
+                loginScreen.classList.add('hidden');
+                quizScreen.classList.remove('hidden');
+                quizScreen.classList.add('fade-in');
+                
+                // Hiển thị câu hỏi đầu tiên
+                displayQuestion(currentQuestionIndex);
+                
+                // Bắt đầu đếm giờ
+                startTime = new Date();
+                timeLeft = QUIZ_TIME_SECONDS;
+                timerDisplay.textContent = formatTime(timeLeft);
+                timerInterval = setInterval(updateTimer, 1000);
+            }, 150); // 150ms khớp với fade-out
+        }
+
+        // 2. Chuẩn bị (xáo trộn) câu hỏi
+        function prepareQuestions() {
+            // Xáo trộn Phần 1
+            const part1 = shuffleArray([...quizData.part1_mcq]);
+            
+            // Chỉ xáo trộn NỘI DUNG phương án, giữ nguyên nhãn A, B, C, D
+            const shuffledPart1 = part1.map(q => {
+                // Chỉ xáo trộn nội dung trong mảng 'options'
+                let shuffledOptionsContent = shuffleArray([...q.options]);
+                
+                // Trả về câu hỏi mới với nội dung đã xáo trộn
+                return {
+                    ...q,
+                    type: 'mcq',
+                    // Gán lại nội dung đã xáo trộn vào q.options
+                    options: shuffledOptionsContent 
+                };
+            });
+
+            // Xáo trộn Phần 2
+            const shuffledPart2 = shuffleArray([...quizData.part2_tf]).map(q => ({
+                ...q,
+                type: 'tf'
+            }));
+
+            // Gộp 2 phần
+            return [...shuffledPart1, ...shuffledPart2];
+        }
+
+        // 3. Hiển thị câu hỏi
+        function displayQuestion(index) {
+            // Ngăn việc hiển thị câu hỏi nếu bài đã nộp (ví dụ: do vi phạm)
+            if (isSubmitted) return;
+
+            const q = finalQuizQuestions[index];
+            const questionNum = index + 1;
+
+            // Cập nhật số thứ tự
+            questionCounter.textContent = `Câu ${questionNum}/${TOTAL_QUESTIONS}`;
+
+            // Tạo nội dung HTML cho câu hỏi
+            let questionHTML = `<p class="font-bold">Câu ${questionNum}:</p>${q.question.replace(/<br>/g, '<br><span class="block mt-2"></span>')}`;
+            questionText.innerHTML = questionHTML;
+
+            // Xóa các phương án cũ
+            optionsContainer.innerHTML = '';
+            partGuide.classList.add('hidden');
+
+            // Xử lý Phần 1: Trắc nghiệm nhiều lựa chọn (MCQ)
+            if (q.type === 'mcq') {
+                if (index === 0) { // Câu đầu tiên của Phần 1
+                    partGuide.innerHTML = `<b>PHẦN 1: TRẮC NGHIỆM NHIỀU PHƯƠNG ÁN LỰA CHỌN</b><br>Từ câu 1 đến câu ${MCQ_PART_COUNT}, mỗi câu học sinh chỉ chọn một phương án trả lời.`;
+                    partGuide.classList.remove('hidden');
+                }
+                
+                const labels = ["A.", "B.", "C.", "D."];
+                // Dùng q.options (đã xáo trộn) và nhãn cố định
+                q.options.forEach((optionText, optionIndex) => {
+                    const optionButton = document.createElement('button');
+                    optionButton.className = 'option-btn';
+                    // Gắn nhãn cố định (A, B, C, D) với nội dung đã xáo trộn
+                    optionButton.innerHTML = `<span class="font-semibold mr-2">${labels[optionIndex]}</span> ${optionText}`;
+                    
+                    // Thêm sự kiện click
+                    optionButton.onclick = () => selectOptionMCQ(optionButton, optionText);
+                    
+                    // Kiểm tra nếu câu này đã được trả lời
+                    if (userAnswers[index] === optionText) {
+                        optionButton.classList.add('selected');
+                    }
+                    
+                    optionsContainer.appendChild(optionButton);
+                });
+                
+            } 
+            // Xử lý Phần 2: Trắc nghiệm Đúng/Sai (TF)
+            else if (q.type === 'tf') {
+                if (index === MCQ_PART_COUNT) { // Câu đầu tiên của Phần 2
+                    partGuide.innerHTML = `<b>PHẦN 2: TRẮC NGHIỆM ĐÚNG SAI</b><br>Từ câu ${MCQ_PART_COUNT + 1} đến câu ${TOTAL_QUESTIONS}, mỗi câu có 4 phương án, học sinh chọn Đúng hoặc Sai cho từng phương án.`;
+                    partGuide.classList.remove('hidden');
+                }
+
+                // Khởi tạo mảng trả lời cho câu TF nếu chưa có
+                if (!userAnswers[index]) {
+                    userAnswers[index] = [null, null, null, null];
+                }
+                
+                const labels = ['a)', 'b)', 'c)', 'd)'];
+                q.options.forEach((opt, optIndex) => {
+                    const tfContainer = document.createElement('div');
+                    tfContainer.className = 'flex items-center justify-between p-3 rounded-lg';
+                    tfContainer.style.backgroundColor = 'var(--color-bg-main)';
+                    
+                    tfContainer.innerHTML = `<p><span class="font-semibold mr-2">${labels[optIndex]}</span> ${opt.text}</p>`;
+                    
+                    const btnGroup = document.createElement('div');
+                    btnGroup.className = 'flex space-x-2 flex-shrink-0 ml-4';
+                    
+                    const trueBtn = document.createElement('button');
+                    trueBtn.className = 'tf-btn';
+                    trueBtn.textContent = 'Đúng';
+                    trueBtn.onclick = () => selectOptionTF(index, optIndex, 'Đ', trueBtn);
+
+                    const falseBtn = document.createElement('button');
+                    falseBtn.className = 'tf-btn';
+                    falseBtn.textContent = 'Sai';
+                    falseBtn.onclick = () => selectOptionTF(index, optIndex, 'S', falseBtn);
+                    
+                    // Kiểm tra nếu đã trả lời
+                    const currentAnswer = userAnswers[index][optIndex];
+                    if (currentAnswer === 'Đ') {
+                        trueBtn.classList.add('selected');
+                    } else if (currentAnswer === 'S') {
+                        falseBtn.classList.add('selected');
+                    }
+
+                    btnGroup.appendChild(trueBtn);
+                    btnGroup.appendChild(falseBtn);
+                    tfContainer.appendChild(btnGroup);
+                    optionsContainer.appendChild(tfContainer);
+                });
+            }
+
+            // Yêu cầu MathJax quét và hiển thị công thức
+            // Việc này phải được gọi sau khi `innerHTML` đã được cập nhật
+            if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {
+                // Chỉ quét các phần tử vừa được cập nhật
+                MathJax.typesetPromise([questionText, optionsContainer]).catch((err) => console.log('Lỗi MathJax:', err));
+            }
+
+            // Vô hiệu hóa nút "Tiếp theo"
+            nextBtn.disabled = userAnswers[index] === null || (q.type === 'tf' && userAnswers[index].includes(null));
+
+            // Thay đổi nút ở câu cuối
+            if (index === TOTAL_QUESTIONS - 1) {
+                nextBtn.textContent = 'Nộp bài và xem kết quả';
+            } else {
+                nextBtn.textContent = 'Tiếp theo';
+            }
+        }
+
+        // 4. Xử lý chọn đáp án MCQ
+        function selectOptionMCQ(selectedButton, answerText) {
+            // Xóa class 'selected' khỏi tất cả các nút
+            const buttons = optionsContainer.querySelectorAll('.option-btn');
+            buttons.forEach(btn => btn.classList.remove('selected'));
+            
+            // Thêm class 'selected' cho nút được chọn
+            selectedButton.classList.add('selected');
+            
+            // Lưu câu trả lời
+            userAnswers[currentQuestionIndex] = answerText;
+            
+            // Kích hoạt nút "Tiếp theo"
+            nextBtn.disabled = false;
+        }
+
+        // 5. Xử lý chọn đáp án TF
+        function selectOptionTF(qIndex, optIndex, answer, selectedButton) {
+            // Xóa class 'selected' khỏi cả 2 nút Đúng/Sai trong nhóm
+            const parent = selectedButton.parentElement;
+            parent.querySelectorAll('.tf-btn').forEach(btn => btn.classList.remove('selected'));
+            
+            // Thêm class 'selected' cho nút được chọn
+            selectedButton.classList.add('selected');
+            
+            // Lưu câu trả lời
+            userAnswers[qIndex][optIndex] = answer;
+            
+            // Kích hoạt nút "Tiếp theo" nếu đã trả lời đủ 4 ý
+            checkSelectionsTF();
+        }
+
+        // 6. Kiểm tra xem đã trả lời đủ 4 ý của câu TF chưa
+        function checkSelectionsTF() {
+            const currentAnswers = userAnswers[currentQuestionIndex];
+            if (currentAnswers && !currentAnswers.includes(null)) {
+                nextBtn.disabled = false;
+            } else {
+                nextBtn.disabled = true;
+            }
+        }
+        
+        // 7. Xử lý khi nhấn nút "Tiếp theo" / "Nộp bài"
+        function handleNextQuestion() {
+            // Nếu là câu cuối cùng -> Nộp bài
+            if (currentQuestionIndex === TOTAL_QUESTIONS - 1) {
+                submitQuiz();
+            } else {
+                // Chuyển câu hỏi
+                currentQuestionIndex++;
+                quizScreen.classList.add('fade-out');
+                
+                setTimeout(() => {
+                    displayQuestion(currentQuestionIndex);
+                    quizScreen.classList.remove('fade-out');
+                    // Không cần fade-in vì nó không ẩn đi
+                }, 150); // 150ms khớp với fade-out
+            }
+        }
+        
+        // 8. Cập nhật đồng hồ
+        function updateTimer() {
+            // Chỉ chạy nếu modal không mở
+            if (isWarningModalOpen) return; 
+
+            if (timeLeft > 0) {
+                timeLeft--;
+                timerDisplay.textContent = formatTime(timeLeft);
+            } else {
+                if (!isSubmitted) { // Chỉ nộp 1 lần
+                    submitQuiz(); // Tự động nộp bài khi hết giờ
+                }
+            }
+        }
+
+        // --- LOGIC KẾT QUẢ ---
+        
+        // 1. Nộp bài (tự động hoặc thủ công)
+        function submitQuiz() {
+            // Ngăn chặn nộp bài nhiều lần
+            if (isSubmitted) return;
+            isSubmitted = true;
+            isQuizActive = false; // Ngừng theo dõi vi phạm
+            
+            // Dừng đồng hồ
+            clearInterval(timerInterval);
+            
+            // Đảm bảo modal cảnh báo đã tắt
+            hideWarningModal();
+            
+            // Tính toán điểm số
+            calculateScore();
+            
+            // Hiển thị kết quả
+            displayResults();
+            
+            // Chuyển màn hình
+            quizScreen.classList.add('fade-out');
+            setTimeout(() => {
+                quizScreen.classList.add('hidden');
+                resultScreen.classList.remove('hidden');
+                resultScreen.classList.add('fade-in');
+            }, 150); // 150ms khớp với fade-out
+        }
+
+        // 2. Tính điểm
+        function calculateScore() {
+            score = 0;
+            finalQuizQuestions.forEach((q, index) => {
+                const userAnswer = userAnswers[index];
+                
+                if (q.type === 'mcq') {
+                    if (userAnswer === q.answer) {
+                        score += 0.25;
+                    }
+                } else if (q.type === 'tf') {
+                    let correctCount = 0;
+                    if(userAnswer) { // Đảm bảo userAnswer không null (ví dụ: bị nộp do hết giờ)
+                        q.options.forEach((opt, optIndex) => {
+                            if (userAnswer[optIndex] === opt.answer) {
+                                correctCount++;
+                            }
+                        });
+                    }
+                    
+                    // Tính điểm lũy tiến
+                    if (correctCount === 1) {
+                        score += 0.1;
+                    } else if (correctCount === 2) {
+                        score += 0.25;
+                    } else if (correctCount === 3) {
+                        score += 0.5;
+                    } else if (correctCount === 4) {
+                        score += 1.0;
+                    }
+                }
+            });
+            // Làm tròn điểm số
+            score = Math.round(score * 100) / 100;
+        }
+
+        // 3. Hiển thị màn hình kết quả (Đã rút gọn)
+        function displayResults() {
+            const timeTaken = QUIZ_TIME_SECONDS - timeLeft;
+            const formattedTime = formatTime(timeTaken);
+
+            // Vùng 1: Thông báo
+            resultUserName.textContent = `Đây là kết quả bài làm của bạn, ${selectedStudentName}.`;
+            finalScoreDisplay.textContent = `${score} / 10`;
+            finalTimeDisplay.textContent = `Thời gian làm bài: ${formattedTime}`;
+        }
+        
+        // 4. Sao chép kết quả
+        function copyResults() {
+            const timeTaken = QUIZ_TIME_SECONDS - timeLeft;
+            const formattedTime = formatTime(timeTaken);
+            
+            // [Họ tên] | [Tên lớp] | [Thời gian làm bài] | [Điểm]
+            const copyText = `${selectedStudentName} | ${selectedClassName} | ${formattedTime} | ${score}`;
+
+            copyFallbackWrapper.classList.add('hidden');
+            copySuccessMsg.textContent = '';
+            
+            // Thử API Clipboard hiện đại
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(copyText)
+                    .then(() => {
+                        copySuccessMsg.textContent = 'Đã sao chép thành công!';
+                    })
+                    .catch(err => {
+                        // Thất bại -> thử execCommand
+                        tryExecCommand(copyText);
+                    });
+            } else {
+                // Thử execCommand cho trình duyệt cũ
+                tryExecCommand(copyText);
+            }
+        }
+        
+        // Phương thức sao chép cũ (execCommand)
+        function tryExecCommand(text) {
+             try {
+                const textArea = document.createElement("textarea");
+                textArea.value = text;
+                textArea.style.position = "fixed"; // Đảm bảo không nhìn thấy
+                textArea.style.top = "-9999px";
+                textArea.style.left = "-9999px";
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                const successful = document.execCommand('copy');
+                document.body.removeChild(textArea);
+                
+                if (successful) {
+                    copySuccessMsg.textContent = 'Đã sao chép thành công!';
+                } else {
+                    // Thất bại -> hiển thị fallback
+                    showCopyFallback(text);
+                }
+            } catch (err) {
+                // Thất bại -> hiển thị fallback
+                showCopyFallback(text);
+            }
+        }
+        
+        // Hiển thị ô input để sao chép thủ công
+        function showCopyFallback(text) {
+            copySuccessMsg.textContent = '';
+            copyFallbackInput.value = text;
+            copyFallbackWrapper.classList.remove('hidden');
+            copyFallbackInput.focus();
+            copyFallbackInput.select();
+        }
+
+
+        // 5. Kết thúc và gửi dữ liệu
+        function finishQuiz() {
+            finishBtn.disabled = true;
+            finishBtn.textContent = 'Đang nộp bài...';
+            
+            const timeTaken = QUIZ_TIME_SECONDS - timeLeft;
+            const formattedTime = formatTime(timeTaken);
+            const timestamp = new Date().toLocaleString("vi-VN");
+
+            // Gửi dữ liệu bằng URL Parameters
+            const url = new URL(GOOGLE_SHEET_URL);
+            url.searchParams.append('timestamp', timestamp);
+            url.searchParams.append('studentName', selectedStudentName);
+            url.searchParams.append('className', selectedClassName);
+            url.searchParams.append('score', score);
+            url.searchParams.append('time', formattedTime);
+            
+            // Gửi dữ liệu đến Google Sheet
+            fetch(url.toString(), {
+                method: 'POST',
+                mode: 'no-cors', // 'no-cors' vì Apps Script Web App thường không trả về CORS header
+                cache: 'no-cache',
+            })
+            .then(response => {
+                // Dù thành công hay thất bại, cũng reset
+                console.log('Gửi kết quả thành công (hoặc đã cố gắng gửi).');
+                resetApp();
+            })
+            .catch(error => {
+                console.error('Lỗi khi gửi kết quả:', error);
+                // Vẫn reset dù có lỗi
+                resetApp();
+            });
+        }
+        
+        // 6. Reset ứng dụng về màn hình đăng nhập
+        function resetApp() {
+             // Chờ 1 giây để học sinh thấy "Đang nộp bài..."
+            setTimeout(() => {
+                resultScreen.classList.add('fade-out');
+                
+                setTimeout(() => {
+                    resultScreen.classList.add('hidden');
+                    loginScreen.classList.remove('hidden');
+                    loginScreen.classList.add('fade-in');
+                    
+                    // Reset các giá trị
+                    classSelect.value = '';
+                    populateNames(''); // Tải lại danh sách tên (đã lọc)
+                    checkLoginState();
+                    
+                    // Reset các nút
+                    finishBtn.disabled = false;
+                    finishBtn.textContent = 'Kết thúc';
+                    copySuccessMsg.textContent = '';
+                    copyFallbackWrapper.classList.add('hidden');
+                }, 150);
+            }, 1000); // 1 giây
+        }
+
+
+        // --- LOGIC THEO DÕI VI PHẠM (CHUYỂN TAB) ---
+        
+        // SỬA LỖI: Logic mới để đếm chính xác
+        function handleVisibilityChange() {
+            // Chỉ kiểm tra nếu bài thi đang diễn ra VÀ học sinh rời màn hình
+            if (isQuizActive && document.visibilityState === 'hidden') {
+                // Tạm dừng đồng hồ ngay lập tức
+                if (timerInterval) clearInterval(timerInterval);
+                
+                // Chỉ tăng và hiển thị modal nếu chưa bị nộp bài
+                if (!isSubmitted) {
+                    violationCount++;
+                    
+                    // Hiển thị modal (bất kể đang hiển thị hay không, để cập nhật text)
+                    showWarningModal();
+                }
+            } 
+            // Khi học sinh quay lại
+            else if (isQuizActive && document.visibilityState === 'visible') {
+                // Không làm gì cả, chờ học sinh nhấn OK trên modal
+            }
+        }
+        
+        function showWarningModal() {
+            // Tạm dừng đồng hồ (đã dừng ở trên)
+            isWarningModalOpen = true;
+
+            if (violationCount >= MAX_VIOLATIONS) {
+                // Vi phạm lần cuối
+                warningTitle.textContent = 'Đã hết số lần cảnh báo!';
+                warningText.innerHTML = `Bạn đã rời khỏi màn hình <b>lần thứ ${violationCount}/${MAX_VIOLATIONS}</b>.`;
+                warningSubtext.innerHTML = 'Bài kiểm tra của bạn đã kết thúc, bạn không được tiếp tục làm bài kiểm tra nữa.';
+                warningOkBtn.textContent = 'Xem kết quả'; // Đổi nút
+            } else {
+                // Cảnh báo
+                warningTitle.textContent = 'Cảnh báo!';
+                warningText.innerHTML = `Bạn vừa rời khỏi màn hình làm bài. Đây là vi phạm <b>lần thứ ${violationCount}/${MAX_VIOLATIONS}</b>.`;
+                warningSubtext.innerHTML = `Nếu vi phạm ${MAX_VIOLATIONS} lần, bài thi của bạn sẽ tự động bị nộp!`;
+                warningOkBtn.textContent = 'Tôi đã hiểu';
+            }
+            
+            warningModal.classList.add('visible');
+        }
+
+        function hideWarningModal() {
+            isWarningModalOpen = false;
+            warningModal.classList.remove('visible');
+            
+            // Kiểm tra xem có phải là lần vi phạm cuối cùng không
+            if (violationCount >= MAX_VIOLATIONS) {
+                // Nộp bài ngay lập tức
+                if (!isSubmitted) {
+                    submitQuiz();
+                }
+            } else {
+                // Tiếp tục đồng hồ (nếu bài thi chưa bị nộp)
+                if (isQuizActive && !isSubmitted) {
+                    timerInterval = setInterval(updateTimer, 1000);
+                }
+            }
+        }
+        
+        // --- HÀM TIỆN ÍCH ---
+
+        // Xáo trộn mảng (Fisher-Yates shuffle)
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // Định dạng thời gian (MM:SS)
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+        }
+        
+        // --- KHỞI CHẠY ỨNG DỤNG ---
+        
+        function init() {
+            // Đăng ký sự kiện
+            classSelect.addEventListener('change', (e) => populateNames(e.target.value));
+            nameSelect.addEventListener('change', checkLoginState);
+            startBtn.addEventListener('click', startQuiz);
+            nextBtn.addEventListener('click', handleNextQuestion);
+            copyBtn.addEventListener('click', copyResults);
+            finishBtn.addEventListener('click', finishQuiz);
+            
+            // Đăng ký sự kiện cho Modal và theo dõi chuyển tab
+            warningOkBtn.addEventListener('click', hideWarningModal);
+            document.addEventListener('visibilitychange', handleVisibilityChange);
+            
+            // Tải danh sách lớp ban đầu
+            populateClasses();
+        }
+
+        // Chạy hàm init khi trang tải xong
+        document.addEventListener('DOMContentLoaded', init);
+
+    </script>
+</body>
+</html>
+
+
+
+
